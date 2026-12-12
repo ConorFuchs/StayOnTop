@@ -14,6 +14,9 @@ import static org.mockito.Mockito.when;
 import java.util.Optional;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import com.stayontop.backend.model.User;
+import com.stayontop.backend.repository.ModuleRepo;
+import org.springframework.test.util.ReflectionTestUtils;
 
 //allows Mockito to use mock objs for tsts
 @ExtendWith(MockitoExtension.class)
@@ -22,10 +25,18 @@ class AssignmentServiceTest {
     //creates a mock repo
     @Mock
     private AssignmentRepo assignmentRepo;
+    private ModuleRepo moduleRepo;
 
     
     @InjectMocks
     private AssignmentService assignmentService;
+
+    //create test user
+    private User createUser(Long id){
+        User user = new User("test@example.com", "hashpass");
+        ReflectionTestUtils.setField(user, "id", id);
+        return user;
+    }
 
     //retrieve and return
     @Test
@@ -37,14 +48,14 @@ class AssignmentServiceTest {
                 Assignment.Priority.HIGH
         );
 
-        when(assignmentRepo.findAll()).thenReturn(List.of(assignment));
+        when(assignmentRepo.findByUserId(1L)).thenReturn(List.of(assignment));
 
-        List<Assignment> result = assignmentService.getAllAssignments();
+        List<Assignment> result = assignmentService.getAllAssignments(1L);
 
         assertEquals(1, result.size());
         assertEquals("project", result.get(0).getTitle());
 
-        verify(assignmentRepo).findAll();
+        verify(assignmentRepo).findByUserId(1L);
     }
 
     // send new assignment to repo
@@ -59,7 +70,7 @@ class AssignmentServiceTest {
 
         when(assignmentRepo.save(assignment)).thenReturn(assignment);
 
-        Assignment result = assignmentService.createAssignment(assignment);
+        Assignment result = assignmentService.createAssignment(assignment, 1L);
 
         assertEquals("test", result.getTitle());
 
@@ -69,14 +80,17 @@ class AssignmentServiceTest {
     @Test 
     //check assignments can be retrieved by id
     void shouldReturnAssignmentById(){
+        User user = createUser(1L);
+
         Assignment assignment = new Assignment(
             "DB work",
             "Complete DB work",
             LocalDate.of(2026, 12,15),
             Assignment.Priority.MEDIUM
         );
+        assignment.setUser(user);
         when(assignmentRepo.findById(1L)).thenReturn(Optional.of(assignment));
-        Assignment result = assignmentService.getAssignmentById(1L);
+        Assignment result = assignmentService.getAssignmentById(1L, 1L);
         assertEquals("DB work", result.getTitle());
     }
 
@@ -84,18 +98,21 @@ class AssignmentServiceTest {
     @Test
     void shouldThrowExceptionWhenAssignmentDoesNotExist(){
         when(assignmentRepo.findById(99L)).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, () -> assignmentService.getAssignmentById(99L));
+        assertThrows(RuntimeException.class, () -> assignmentService.getAssignmentById(99L, 1L));
     }
 
     //check assignemtns can be updated
     @Test
     void shouldUpdateAssignment(){
+        User user = createUser(1L);
+
         Assignment existing = new Assignment(
             "Old", "Old",
             LocalDate.of(2026, 12, 15),
             Assignment.Priority.LOW
         );
-        
+        existing.setUser(user);
+
         Assignment updated = new Assignment(
             "New", "New",
             LocalDate.of(2026,12,16),
@@ -105,7 +122,7 @@ class AssignmentServiceTest {
         when(assignmentRepo.findById(1L)).thenReturn(Optional.of(existing));
         when(assignmentRepo.save(existing)).thenReturn(existing);
         
-        Assignment result = assignmentService.updateAssignment(1L, updated);
+        Assignment result = assignmentService.updateAssignment(1L, 1L, updated);
         assertEquals("New", result.getTitle());
         assertEquals(Assignment.Priority.HIGH, result.getPriority());
     }
@@ -113,8 +130,39 @@ class AssignmentServiceTest {
     //checks assignments can be deleted by ID
     @Test 
     void shouldDeleteAssignment(){
-        when(assignmentRepo.existsById(1L)).thenReturn(true);
-        assignmentService.deleteAssignment(1L);
-        verify(assignmentRepo).deleteById(1L);
+        User user = createUser(1L);
+
+        Assignment assignment = new Assignment(
+            "Delete this",
+            "Test delete",
+            LocalDate.of(2026,12,16),
+            Assignment.Priority.MEDIUM
+        );
+
+        assignment.setUser(user);
+
+        when(assignmentRepo.findById(1L)).thenReturn(Optional.of(assignment));
+
+        assignmentService.deleteAssignment(1L, 1L);
+        verify(assignmentRepo).delete(assignment);
+
+    }
+
+    @Test 
+    //check user cant get into another users assignments
+    void shouldPreventUserAccessingAnotherUsersAssignment(){
+        User owner = createUser(1L);
+        Assignment assignment = new Assignment(
+            "My work",
+            "Someone elses work",
+            LocalDate.of(2026,12,15),
+            Assignment.Priority.HIGH
+        );
+        assignment.setUser(owner);
+        when(assignmentRepo.findById(1L))
+        .thenReturn(Optional.of(assignment));
+
+        assertThrows(RuntimeException.class, () -> 
+        assignmentService.getAssignmentById(1L, 2L));
     }
 }

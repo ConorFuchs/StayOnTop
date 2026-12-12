@@ -5,21 +5,44 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import com.stayontop.backend.security.JwtAuthenticationFilter;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 
 @Configuration 
 public class SecurityConfig {
+
+    private final JwtAuthenticationFilter jwtAuthenticationFilter;
+
+    public SecurityConfig(JwtAuthenticationFilter jwtAuthenticationFilter){
+        this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+    }
+    //provide hash
     @Bean 
     public PasswordEncoder passwordEncoder(){
         return new BCryptPasswordEncoder();
     }
+    //config jwt app security
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception{
         http
             .csrf(csrf -> csrf.disable())
+            .exceptionHandling(exception -> exception.authenticationEntryPoint
+                (new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+            //dont use defeault form or basic auth
+            .formLogin(form -> form.disable())
+            .httpBasic(basic -> basic.disable())
+            ///dont make server side sesh
+            .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-            .requestMatchers("/api/auth/register").permitAll()
+            .requestMatchers("/api/health","/api/auth/register", "/api/auth/login").permitAll()
             .anyRequest().authenticated()
-            );
+            )
+
+            //check tokens before spring
+            .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
             
         return http.build();
     }

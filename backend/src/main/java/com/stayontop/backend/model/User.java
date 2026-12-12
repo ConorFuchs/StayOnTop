@@ -1,5 +1,6 @@
 package com.stayontop.backend.model;
 import jakarta.persistence.*;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 
 @Entity
 @Table(name = "users")
@@ -36,7 +37,7 @@ public class User {
     public void setEmail(String email) {
         this.email = email;
     }
-
+    @JsonIgnore 
     public String getPassword() {
         return password;
     }

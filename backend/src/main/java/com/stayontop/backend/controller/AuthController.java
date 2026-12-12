@@ -29,6 +29,15 @@ public class AuthController {
 
     }
 
+        public record LoginRequest(
+        @NotBlank @Email String email,
+        @NotBlank String password
+    ){
+
+    }
+
+    public record LoginResponse(String token){}
+
     @PostMapping ("/register")
     @ResponseStatus(HttpStatus.CREATED)
     public UserResponse register(@Valid @RequestBody RegisterRequest request){
@@ -38,4 +47,16 @@ public class AuthController {
         );
         return new UserResponse(user.getId(), user.getEmail());
     }
+
+    @PostMapping("/login")
+    public LoginResponse login(@Valid @RequestBody LoginRequest request){
+
+        String token = authService.loginUser(request.email(), request.password()
+    );
+
+        return new LoginResponse(token);
+    }
+
+
+
 }

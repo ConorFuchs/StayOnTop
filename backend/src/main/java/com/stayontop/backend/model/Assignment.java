@@ -1,6 +1,7 @@
 package com.stayontop.backend.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import com.stayontop.backend.model.User;
 
 @Entity
 @Table(name = "assignments")
@@ -9,6 +10,16 @@ public class Assignment {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id", nullable = false)
+    private User user;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "module_id")
+    private Module module;
+
+
 
     @Column(nullable = false)
     private String title;
@@ -82,5 +93,21 @@ public class Assignment {
 
     public void setCompleted(boolean completed) {
         this.completed = completed;
+    }
+
+    public User getUser() {
+    return user;
+    }
+
+    public void setUser(User user) {
+    this.user = user;
+    }
+
+    public Module getModule() {
+    return module;
+    }
+
+    public void setModule(Module module) {
+    this.module = module;
     }
 }
