@@ -11,6 +11,24 @@ function Dashboard({token}) {
     const [moduleDescription, setModuleDescription] = useState('')
     //store id of edited module
     const[editingModuleId,setEditingModuleId] = useState(null)
+    //store assignment details
+    const[assignmentTitle, setAssignmentTitle] = useState('')
+    const[assignmentDescription, setAssignmentDescription] = useState('')
+    const[assignmentDueDate, setAssignmentDueDate] = useState('')
+    const[assignmentPriority, setAssignmentPriority] = useState('MEDIUM')
+    const[assignmentModuleId, setAssignmentModuleId] = useState('')
+    const[editingAssignmentId, setEditingAssignmentId] = useState(null)
+
+    //calc the assignment stats
+    const totalAssignments = assignments.length
+    const completedAssignments = assignments.filter(
+        (assignment) => assignment.completed).length
+
+    const outstandingAssignments = totalAssignments - completedAssignments
+    const completionRate = totalAssignments ===0 ? 0 
+    : Math.round((completedAssignments/totalAssignments) * 100)
+
+    
 
     //send module to backend
     async function handleCreateModule(event){
@@ -79,6 +97,74 @@ function Dashboard({token}) {
         }
     }
 
+    //delete assignment
+    async function handleDeleteAsssignment(assignmentId){
+        setMessage('')
+
+        try{
+            const response = await fetch(`http://localhost:8080/api/assignments/${assignmentId}`,
+                {
+                    method:'Delete',
+                    headers: {
+                        Authorization: `Bearer ${token}`,
+                    },
+                }
+            )
+
+            if(!response.ok){
+                throw new Error('Could not delete assignment')
+            }
+
+            //remove from dash
+            setAssignments((previousAssignments) => previousAssignments.filter(
+                (assignment) => assignment.id !== assignmentId)
+
+            )
+        }catch (error){
+            setMessage(error.message || 'Couldnt delete assignment')
+        }
+    }
+
+    //change assignments between completed or not
+
+    const handleToggleCompletion = async (assignment) => {
+        try{
+            const response = await fetch(`http://localhost:8080/api/assignments/${assignment.id}`,
+                {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                        title: assignment.title,
+                        description: assignment.description,
+                        dueDate: assignment.dueDate,
+                        priority: assignment.priority,
+                        completed: !assignment.completed,
+                        module: assignment.module ?
+                        {id: assignment.module.id} : null,
+
+                    }),
+                }
+            )
+
+            if(!response.ok){
+                throw new Error('Failed to update assignment status')
+            }
+
+            const updatedAssignment = await response.json()
+            setAssignments((currentAssignments) => 
+            currentAssignments.map((item) =>
+            item.id === updatedAssignment.id ? updatedAssignment : item
+        ))
+        }catch(error){
+            setMessage(error.message)
+        }
+    }
+        
+
+
     //update a mod
     async function handleUpdateModule(event){
         event.preventDefault()
@@ -120,6 +206,102 @@ function Dashboard({token}) {
         }
     }
 
+    //create assignment
+    async function handleCreateAssignment(event){
+        event.preventDefault()
+        setMessage('')
+
+        try{
+            const response = await fetch('http://localhost:8080/api/assignments', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    title: assignmentTitle,
+                    description: assignmentDescription,
+                    dueDate: assignmentDueDate || null,
+                    priority: assignmentPriority,
+                    completed: false,
+                    module: assignmentModuleId ? {id: Number(assignmentModuleId)}
+                    : null,
+                }),
+            })
+
+            const data = await response.json()
+
+            if(!response.ok){
+                throw new Error(data.message || 'Couldnt create assignment')
+            }
+
+            setAssignments((previousAssignments) => [...previousAssignments, data])
+
+            //clear
+            setAssignmentTitle('')
+            setAssignmentDescription('')
+            setAssignmentDueDate('')
+            setAssignmentPriority('MEDIUM')
+            setAssignmentModuleId('')
+            
+        }catch(error){
+            setMessage(error.message || 'Couldnt create assignment')
+        }
+    }
+
+    //update assignment
+    async function handleUpdateAssignment(event){
+        event.preventDefault()
+        setMessage('')
+
+        try{
+            const response = await fetch(`http://localhost:8080/api/assignments/${editingAssignmentId}`, {
+                method:'PUT',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    title: assignmentTitle,
+                    description: assignmentDescription,
+                    dueDate: assignmentDueDate || null,
+                    priority: assignmentPriority,
+                    completed: assignments.find(
+                        (assignment) => assignment.id === editingAssignmentId
+                    )?.completed ?? false,
+                    module: assignmentModuleId ? {id: Number(assignmentModuleId)} : null,
+
+                    
+                }),
+            
+        }
+    )
+
+    const data = await response.json()
+    if(!response.ok){
+        throw new Error(data.message || 'Couldnt update assignment')
+
+    }
+
+    //update on dash
+    setAssignments((previousAssignments) => 
+    previousAssignments.map((assignment) =>
+    assignment.id === editingAssignmentId ? data : assignment
+))
+
+    //reset form
+    setEditingAssignmentId(null)
+    setAssignmentTitle('')
+    setAssignmentDescription('')
+    setAssignmentDueDate('')
+    setAssignmentPriority('MEDIUM')
+    setAssignmentModuleId('')
+
+}catch(error){
+    setMessage(error.message || 'Couldnt update assignment')
+
+}
+}
     //retrieve users assignments and mods
     useEffect(() => {
         async function fetchDashboardData(){
@@ -168,6 +350,37 @@ function Dashboard({token}) {
       <p className="text-muted">
         Welcome to your student dashboard.
       </p>
+
+      {/*assignment stats*/}
+      <div className='row mt-4'>
+        <div className='col-md-3 mb-3'>
+            <div className='card shadow-sm p-3'>
+                <h2 className='h6 text-muted'>Total Assignments</h2>
+                <p className='h3 mb-0'>{totalAssignments}</p>
+            </div>
+        </div>
+
+        <div className='co1-md-3 mb-3'>
+            <div className='card shadow-sm p-3'>
+                <h2 className='h6 text-muted'>Completed</h2>
+                <p className='h3 mb-0'>{completedAssignments}</p>
+            </div>
+        </div>
+
+        <div className='col-md-3 mb-3'>
+            <div className='card shadow-sm p-3'>
+                <h2 className='h6 text-muted'>Outstanding</h2>
+                <p className='h3 mb-0'>{outstandingAssignments}</p>
+            </div>
+        </div>
+
+        <div className='col-md-3 mb-3'>
+            <div className='card shadow-sm p-3'>
+                <h2 className='h6 text-muted'>Completion Rate</h2>
+                <p className='h3 mb-0'>{completionRate}%</p>
+            </div>
+        </div>
+      </div>
 
       {message && (
         <div className="alert alert-danger" role="alert">
@@ -232,6 +445,99 @@ function Dashboard({token}) {
 
             <button type="submit" className='btn btn-primary'>
                 {editingModuleId ? 'Save Changes' : 'Add Module'}
+            </button>
+        </form>
+      </div>
+
+      {/*add/edit assignment form*/}
+
+      <div className='card shadow-sm p-4 mt-4'>
+        <h2 className='h4 mb-3'>
+            {editingAssignmentId ? 'Edit Assignment' : 'Add Assignment'}
+        </h2>
+
+        <form onSubmit={editingAssignmentId ? handleUpdateAssignment : handleCreateAssignment}>
+            <div className='mb-3'>
+                <label htmlFor='assignmentTitle' className='form-label'>
+                    Assignment Title
+                </label>
+                <input
+                type='text'
+                className='form-control'
+                id='assignmentTitle'
+                placeholder='Enter assignment'
+                value={assignmentTitle}
+                onChange={(event) => setAssignmentTitle(event.target.value)}
+                required/>
+
+            </div>
+
+            <div className='mb-3'>
+                <label htmlFor='assignmentDescription' className='form-label'>
+                    Description
+                </label>
+                <textarea
+                className='form-control'
+                id='assignmentDescription'
+                placeholder='Enter assignment description'
+                rows='3'
+                value={assignmentDescription}
+                onChange={(event) => setAssignmentDescription(event.target.value)}/>
+
+            </div>
+
+            <div className='mb-3'>
+                <label htmlFor="assignmentDueDate" className="form-label">
+                    Due Date
+                </label>
+                <input
+                type='date'
+                className='form-control'
+                id='assignmentDueDate'
+                value={assignmentDueDate}
+                onChange={(event) => setAssignmentDueDate(event.target.value)}
+                />
+            </div>
+
+            <div className='mb-3'>
+                <label htmlFor="assignmentPriority" className="form-label">
+                    Priority
+                </label>
+                <select
+                className='form-select'
+                id='assignmentPriority'
+                value={assignmentPriority}
+                onChange={(event) => setAssignmentPriority(event.target.value)}>
+                    
+                    <option value="LOW">Low</option>
+                    <option value="MEDIUM">Medium</option>
+                    <option value="HIGH">High</option>
+                </select>
+            </div>
+
+            <div className="mb-3">
+                <label htmlFor="assignmentModule" className="form-label">
+                    Module
+                </label>
+                <select
+                className='form-select'
+                id='assignmentModule'
+                value={assignmentModuleId}
+                onChange={(event) => setAssignmentModuleId(event.target.value)}>
+
+
+                <option value="">No module assigned</option>
+                {modules.map((module) => (
+                    <option key={module.id} value={module.id}>
+                        {module.name} ({module.code})
+                    </option>
+                ))}
+                </select>
+            </div>
+
+            <button type='submit' className='btn btn-primary'>
+                {editingAssignmentId ? 'Save changes' : 'Add Assignment'}
+
             </button>
         </form>
       </div>
@@ -303,14 +609,46 @@ function Dashboard({token}) {
                             <p className="mb-1">
                                 Priority: {assignment.priority}
                             </p>
-                            <p className="mb-0">
-                                Status: {assignment.completed ? 'Completed' : 'Not completed'}
-
-                            </p>
+                            <div className='form-check mb-2'>
+                                <input
+                                className='form-check-input'
+                                type="checkbox"
+                                id={`completed-${assignment.id}`}
+                                checked={assignment.completed}
+                                onChange={() => handleToggleCompletion(assignment)}/>
+                            
+                            <label
+                            className='form-check-label'
+                            htmlFor={`completed-${assignment.id}`}
+                            >
+                                {assignment.completed ? 'Completed': 'Not completed'}
+                            </label>
+                            </div>
 
                             <p className="text-muted mb-0">
                                 Module: {assignment.module?.name || 'No module assigned'}
                             </p>
+
+                            <button
+                            className='btn btn-outline-primary btn-sm mt-3 me-2'
+                            onClick={() => {
+                                setEditingAssignmentId(assignment.id)
+                                setAssignmentTitle(assignment.title)
+                                setAssignmentDescription(assignment.description || '')
+                                setAssignmentDueDate(assignment.dueDate || '')
+                                setAssignmentPriority(assignment.priority)
+                                setAssignmentModuleId(assignment.module?.id?.toString() || '')
+
+                            }}
+                            >
+                                Edit Assignment
+                            </button>
+
+                            <button
+                            className='btn btn-outline-danger btn-sm mt-3'
+                            onClick={() => handleDeleteAsssignment(assignment.id)}>
+                                Delete Assignment
+                            </button>
                             </div>
                         </div>
                  ))}
