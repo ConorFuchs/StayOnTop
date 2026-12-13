@@ -5,6 +5,120 @@ function Dashboard({token}) {
     const [assignments, setAssignments] = useState([])
     const[modules, setModules] = useState([])
     const[message, setMessage] = useState('')
+    //store new module details
+    const[moduleName, setModuleName] = useState('')
+    const[moduleCode, setModuleCode] = useState('')
+    const [moduleDescription, setModuleDescription] = useState('')
+    //store id of edited module
+    const[editingModuleId,setEditingModuleId] = useState(null)
+
+    //send module to backend
+    async function handleCreateModule(event){
+        event.preventDefault()
+        setMessage('')
+
+        try{
+            const response = await fetch('http://localhost:8080/api/modules', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Authorization: `Bearer ${token}`,
+                },
+                body: JSON.stringify({
+                    name:moduleName,
+                    code:moduleCode,
+                    description: moduleDescription,
+                }),
+            })
+
+            const data = await response.json()
+
+            if(!response.ok){
+                throw new Error(data.message || 'Could not create module')
+            }
+            //add new mod to dash
+            setModules((previousModules) => [...previousModules, data])
+
+            //clear form
+            setModuleName('')
+            setModuleCode('')
+            setModuleDescription('')
+
+        }catch(error){
+            setMessage(error.message || 'Couldnt create module')
+        }
+    }
+
+    //delete mod
+    async function handleDeleteModule(moduleId){
+       
+        setMessage('')
+
+        try{
+            const response = await fetch(
+                `http://localhost:8080/api/modules/${moduleId}`,{
+                    method: 'DELETE',
+                    headers:{
+                       Authorization: `Bearer ${token}`, 
+                    },
+                }
+
+            )
+
+            if(!response.ok){
+                throw new Error('Couldnt delete module')
+            }
+
+            //remove mod from dash
+            setModules((previousModules) => previousModules.filter((module) =>
+            module.id !== moduleId)
+        )
+
+        }catch(error){
+            setMessage(error.message || 'Couldnt delete module')
+        }
+    }
+
+    //update a mod
+    async function handleUpdateModule(event){
+        event.preventDefault()
+        setMessage('')
+
+        try{
+            const response = await fetch(`http://localhost:8080/api/modules/${editingModuleId}`,
+                {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${token}`,
+                    },
+
+                    body: JSON.stringify({
+                        name: moduleName,
+                        code: moduleCode,
+                        description: moduleDescription,
+                    }),
+                }
+            )
+
+            const data = await response.json()
+
+            if(!response.ok){
+                throw new Error(data.message || 'Couldnt update module')
+            }
+
+            //update module on dash
+            setModules((previousModules) => previousModules.map((module) => 
+            module.id === editingModuleId ? data : module))
+
+            setEditingModuleId(null)
+            setModuleName('')
+            setModuleCode('')
+            setModuleDescription('')
+        }catch (error){
+            setMessage(error.message || 'Couldnt update module')
+        }
+    }
 
     //retrieve users assignments and mods
     useEffect(() => {
@@ -63,6 +177,65 @@ function Dashboard({token}) {
         </div>
       )}
 
+      {/*form for new module*/}
+      <div className="card shadow-sm p-4 mt-4">
+        <h2 className="h4 mb-3">
+            {editingModuleId ? 'Edit Module' : 'Add Module'}
+        </h2>
+
+        <form onSubmit={editingModuleId ? handleUpdateModule : handleCreateModule}>
+            <div className='mb-3'>
+                <label htmlFor="moduleName" className='form-label'>
+                    Module Name
+                </label>
+
+                <input
+                type='text'
+                className='form-control'
+                id='moduleName'
+                placeholder='Enter module name'
+                value={moduleName}
+                onChange={(event) => setModuleName(event.target.value)}
+                required
+                />
+            </div>
+
+            {/*mod code*/}
+            <div className='mb-3'>
+                <label htmlFor='moduleCode' className='form-label'>
+                    Module Code
+                </label>
+                <input
+                type='text'
+                className='form-control'
+                id='moduleCode'
+                placeholder='Enter module code'
+                value={moduleCode}
+                onChange={(event) => setModuleCode(event.target.value)}
+                required/>
+            </div>
+
+            {/*module desc*/}
+            <div className='mb-3'>
+                <label htmlFor='moduleDescription' className='form-label'>
+                    Description
+                </label>
+                <textarea
+                className='form-control'
+                id='moduleDescription'
+                placeholder='Enter module description'
+                rows="3"
+                value={moduleDescription}
+                onChange={(event) => setModuleDescription(event.target.value)}
+                />
+            </div>
+
+            <button type="submit" className='btn btn-primary'>
+                {editingModuleId ? 'Save Changes' : 'Add Module'}
+            </button>
+        </form>
+      </div>
+    
       {/*display modules*/}
       <div className='mt-4'>
         <h2 className='h4'>My Modules</h2>
@@ -82,6 +255,26 @@ function Dashboard({token}) {
                             Module code: {module.code}
                             </p>
                             <p className="mb-0">{module.description}</p>
+
+                            <button
+                            className='btn btn-outline-primary btn-sm mt-3 me-2'
+                            onClick={() => {
+                                //put the selected mod details in form
+                                setEditingModuleId(module.id)
+                                setModuleName(module.name)
+                                setModuleCode(module.code)
+                                setModuleDescription(module.description || '')
+                            }}>
+                                Edit Module
+                            </button>
+
+                            <button
+                            className='btn btn-outline-danger btn-sm mt-3'
+                            onClick={() => handleDeleteModule(module.id)}>
+                                Delete Module
+                            </button>
+
+
                     </div>
                 </div>
                 
