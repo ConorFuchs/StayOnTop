@@ -1,9 +1,6 @@
 package com.stayontop.backend.service;
 import com.stayontop.backend.model.User;
 import com.stayontop.backend.repository.UserRepo;
-
-import io.jsonwebtoken.Jwt;
-
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

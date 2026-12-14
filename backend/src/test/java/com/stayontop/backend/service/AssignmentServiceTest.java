@@ -9,8 +9,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.time.LocalDate;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 import java.util.Optional;
 import static org.mockito.Mockito.*;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -25,6 +23,7 @@ class AssignmentServiceTest {
     //creates a mock repo
     @Mock
     private AssignmentRepo assignmentRepo;
+    @Mock
     private ModuleRepo moduleRepo;
 
     

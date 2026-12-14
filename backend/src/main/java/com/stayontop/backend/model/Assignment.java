@@ -1,7 +1,7 @@
 package com.stayontop.backend.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
-import com.stayontop.backend.model.User;
+
 
 @Entity
 @Table(name = "assignments")
