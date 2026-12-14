@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-function Dashboard({token}) {
+function Dashboard({token, onLogout}) {
 
     const [assignments, setAssignments] = useState([])
     const[modules, setModules] = useState([])
@@ -346,10 +346,21 @@ function Dashboard({token}) {
   return (
     <div className="container mt-5">
       {/*dashboard heading*/}
+      <div className='d-flex justify-content-between align-items-center'>
+        <div>
       <h1 className="text-primary fw-bold">StayOnTop</h1>
       <p className="text-muted">
         Welcome to your student dashboard.
       </p>
+      </div>
+
+      <button
+      className='btn btn-danger'
+      onClick={onLogout}>
+        <i className='bi bi-box-arrow-right me-2'></i>
+        Logout
+      </button>
+      </div>
 
       {/*assignment stats*/}
       <div className='row mt-4'>
@@ -360,7 +371,7 @@ function Dashboard({token}) {
             </div>
         </div>
 
-        <div className='co1-md-3 mb-3'>
+        <div className='col-md-3 mb-3'>
             <div className='card shadow-sm p-3'>
                 <h2 className='h6 text-muted'>Completed</h2>
                 <p className='h3 mb-0'>{completedAssignments}</p>

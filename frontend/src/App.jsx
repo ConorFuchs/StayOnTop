@@ -3,16 +3,22 @@ import {useState} from 'react'
 import Login from './components/Login'
 import Register from './components/Register'
 import Dashboard from './components/Dashboard'
+import { useEffect } from 'react'
 
 //main app
 function App() {
 
   //control screen
   const [showLogin, setShowLogin] = useState(true)
-  const[token, setToken] = useState(null)
+  const[token, setToken] = useState(() => sessionStorage.getItem('token'))
 
+  //display dash when users logged in
   if(token){
-    return <Dashboard token={token}/>
+    return <Dashboard token={token}
+    
+    onLogout={() => {
+      sessionStorage.removeItem('token')
+      setToken(null)}}/>
   }
 
 
@@ -22,7 +28,9 @@ function App() {
       {showLogin ? (
         //display login
         <Login onSwitchToRegister={() => setShowLogin(false)}
-        onLogin={(receivedToken) => setToken(receivedToken)}/>
+        onLogin={(receivedToken) => {
+          sessionStorage.setItem('token',receivedToken)
+          setToken(receivedToken)}}/>
 
       ) : (
         //display reg
