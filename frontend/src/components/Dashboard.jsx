@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import API_URL from '../api'
 
 function Dashboard({token, onLogout}) {
 
@@ -36,7 +37,7 @@ function Dashboard({token, onLogout}) {
         setMessage('')
 
         try{
-            const response = await fetch('http://localhost:8080/api/modules', {
+            const response = await fetch(`${API_URL}/api/modules`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -74,7 +75,7 @@ function Dashboard({token, onLogout}) {
 
         try{
             const response = await fetch(
-                `http://localhost:8080/api/modules/${moduleId}`,{
+                `${API_URL}/api/modules/${moduleId}`,{
                     method: 'DELETE',
                     headers:{
                        Authorization: `Bearer ${token}`, 
@@ -102,9 +103,9 @@ function Dashboard({token, onLogout}) {
         setMessage('')
 
         try{
-            const response = await fetch(`http://localhost:8080/api/assignments/${assignmentId}`,
+            const response = await fetch(`${API_URL}/api/assignments/${assignmentId}`,
                 {
-                    method:'Delete',
+                    method:'DELETE',
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -129,7 +130,7 @@ function Dashboard({token, onLogout}) {
 
     const handleToggleCompletion = async (assignment) => {
         try{
-            const response = await fetch(`http://localhost:8080/api/assignments/${assignment.id}`,
+            const response = await fetch(`${API_URL}/api/assignments/${assignment.id}`,
                 {
                     method: 'PUT',
                     headers: {
@@ -171,7 +172,7 @@ function Dashboard({token, onLogout}) {
         setMessage('')
 
         try{
-            const response = await fetch(`http://localhost:8080/api/modules/${editingModuleId}`,
+            const response = await fetch(`${API_URL}/api/modules/${editingModuleId}`,
                 {
                     method: 'PUT',
                     headers: {
@@ -212,7 +213,7 @@ function Dashboard({token, onLogout}) {
         setMessage('')
 
         try{
-            const response = await fetch('http://localhost:8080/api/assignments', {
+            const response = await fetch(`${API_URL}/api/assignments`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
@@ -255,7 +256,7 @@ function Dashboard({token, onLogout}) {
         setMessage('')
 
         try{
-            const response = await fetch(`http://localhost:8080/api/assignments/${editingAssignmentId}`, {
+            const response = await fetch(`${API_URL}/api/assignments/${editingAssignmentId}`, {
                 method:'PUT',
                 headers: {
                     'Content-Type': 'application/json',
@@ -307,7 +308,7 @@ function Dashboard({token, onLogout}) {
         async function fetchDashboardData(){
             try{
                 //req assignments
-                const assignmentResponse = await fetch('http://localhost:8080/api/assignments', {
+                const assignmentResponse = await fetch(`${API_URL}/api/assignments`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },
@@ -321,7 +322,7 @@ function Dashboard({token, onLogout}) {
                 setAssignments(assignmentData)
 
                 //req modules
-                const moduleResponse = await fetch('http://localhost:8080/api/modules', {
+                const moduleResponse = await fetch(`${API_URL}/api/modules`, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                     },

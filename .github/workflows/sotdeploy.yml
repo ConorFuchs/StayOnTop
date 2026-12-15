@@ -1,0 +1,96 @@
+name: StayOnTop Deploy
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy-backend:
+    name: Deploy Backend to ebs
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Config AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Build the backend
+        working-directory: backend
+        run: chmod +x mvnw && ./mvnw clean package -DskipTests
+
+      - name: Prep deploy
+        run: |
+          mkdir -p deploy
+          cp backend/target/backend-0.0.1-SNAPSHOT.jar deploy/application.jar
+          cd deploy
+          zip backend-deployment.zip application.jar
+
+      - name: Upload backend
+        run: |
+          EB_BUCKET=$(aws elasticbeanstalk create-storage-location --query S3Bucket --output text)
+          VERSION_LABEL="stayontop-${GITHUB_RUN_NUMBER}-${GITHUB_RUN_ID}"
+          S3_KEY="${VERSION_LABEL}/backend-deployment.zip"
+
+          aws s3 cp deploy/backend-deployment.zip "s3://${EB_BUCKET}/${S3_KEY}"
+
+          aws elasticbeanstalk create-application-version \
+            --application-name StayOnTop \
+            --version-label "${VERSION_LABEL}" \
+            --source-bundle S3Bucket="${EB_BUCKET}",S3Key="${S3_KEY}"
+
+          aws elasticbeanstalk update-environment \
+            --environment-name stayontop-backend-env \
+            --version-label "${VERSION_LABEL}"
+          aws elasticbeanstalk wait environment-updated \
+            --environment-name stayontop-backend-env
+
+  deploy-frontend:
+    name: Deploy Frontend
+    needs: deploy-backend
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Config aws credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-session-token: ${{ secrets.AWS_SESSION_TOKEN }}
+          aws-region: us-east-1
+
+      - name: Set up node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_API_URL: http://stayontop-backend-env.eba-fwvnrmkp.us-east-1.elasticbeanstalk.com
+        run: npm run build
+
+      - name: Upload frontend
+        run: |
+          aws s3 sync frontend/dist/ s3://stayontop-frontend-cf/ --delete

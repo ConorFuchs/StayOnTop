@@ -37,7 +37,7 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         //allow reqs
-        configuration.setAllowedOrigins(List.of("http://localhost:5173"));
+        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://stayontop-frontend-cf.s3-website-us-east-1.amazonaws.com"));
 
         //allow http methods
         configuration.setAllowedMethods(
