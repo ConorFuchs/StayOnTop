@@ -9,3 +9,24 @@ body {
   background-color: #f5f7fb;
   color: #212529;
 }
+
+/*adding some style do module and assignment cards*/
+.dashboard-item-card{
+  min-height: 250px;
+  display: flex;
+  flex-direction: column;
+}
+
+/*modules and assignments border*/
+.dashboard-section{
+  background-color: #f5f7fb;
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.dashboard-form-card{
+  background-color: #f1f3f8;
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+}

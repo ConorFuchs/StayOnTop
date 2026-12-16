@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import API_URL from '../api'
 
 function Dashboard({token, onLogout}) {
@@ -28,6 +28,14 @@ function Dashboard({token, onLogout}) {
     const outstandingAssignments = totalAssignments - completedAssignments
     const completionRate = totalAssignments ===0 ? 0 
     : Math.round((completedAssignments/totalAssignments) * 100)
+        //for scrolling to forms after editing
+    const formsRef =useRef(null)
+    const scrollToForms = () => {
+        formsRef.current?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+        })
+    }
 
     
 
@@ -364,34 +372,36 @@ function Dashboard({token, onLogout}) {
       </div>
 
       {/*assignment stats*/}
-      <div className='row mt-4'>
-        <div className='col-md-3 mb-3'>
-            <div className='card shadow-sm p-3'>
+      <div ref={formsRef} className='dashboard-section mt-4'>
+        <div className='row g-3'>
+        <div className='col-md-3'>
+            <div className='card shadow-sm p-3 h-100'>
                 <h2 className='h6 text-muted'>Total Assignments</h2>
                 <p className='h3 mb-0'>{totalAssignments}</p>
             </div>
         </div>
 
-        <div className='col-md-3 mb-3'>
-            <div className='card shadow-sm p-3'>
+        <div className='col-md-3'>
+            <div className='card shadow-sm p-3 h-100'>
                 <h2 className='h6 text-muted'>Completed</h2>
                 <p className='h3 mb-0'>{completedAssignments}</p>
             </div>
         </div>
 
-        <div className='col-md-3 mb-3'>
-            <div className='card shadow-sm p-3'>
+        <div className='col-md-3'>
+            <div className='card shadow-sm p-3 h-100'>
                 <h2 className='h6 text-muted'>Outstanding</h2>
                 <p className='h3 mb-0'>{outstandingAssignments}</p>
             </div>
         </div>
 
-        <div className='col-md-3 mb-3'>
-            <div className='card shadow-sm p-3'>
+        <div className='col-md-3'>
+            <div className='card shadow-sm p-3 h-100'>
                 <h2 className='h6 text-muted'>Completion Rate</h2>
                 <p className='h3 mb-0'>{completionRate}%</p>
             </div>
         </div>
+      </div>
       </div>
 
       {message && (
@@ -403,7 +413,9 @@ function Dashboard({token, onLogout}) {
       )}
 
       {/*form for new module*/}
-      <div className="card shadow-sm p-4 mt-4">
+      <div className='dashboard-section row g-4 mt-4'>
+        <div className='col-md-6'>
+      <div className="card shadow-sm p-4 h-100 dashboard-form-card">
         <h2 className="h4 mb-3">
             {editingModuleId ? 'Edit Module' : 'Add Module'}
         </h2>
@@ -460,10 +472,12 @@ function Dashboard({token, onLogout}) {
             </button>
         </form>
       </div>
+      </div>
 
       {/*add/edit assignment form*/}
 
-      <div className='card shadow-sm p-4 mt-4'>
+      <div className='col-md-6'>
+      <div className='card shadow-sm p-4 h-100 dashboard-form-card'>
         <h2 className='h4 mb-3'>
             {editingAssignmentId ? 'Edit Assignment' : 'Add Assignment'}
         </h2>
@@ -553,9 +567,11 @@ function Dashboard({token, onLogout}) {
             </button>
         </form>
       </div>
+      </div>
+      </div>
     
       {/*display modules*/}
-      <div className='mt-4'>
+      <div className='dashboard-section mt-4'>
         <h2 className='h4'>My Modules</h2>
 
         {modules.length === 0 ? (
@@ -563,34 +579,37 @@ function Dashboard({token, onLogout}) {
             <p className="text-muted">You haven't added any modules yet.</p>
             
         ) : (
-            <div className='row'>
+            <div className='row align-items-stretch'>
                 {modules.map((module) => (
                     <div className='col-md-4 mb-3' key={module.id}>
-                        <div className="card shadow-sm p-3">
+                        <div className="card shadow-sm p-3 dashboard-item-card h-100">
                             <h3 className="h5">{module.name}</h3>
                             <p className="text-muted mb-1">
                             
                             Module code: {module.code}
                             </p>
                             <p className="mb-0">{module.description}</p>
-
+                            
+                            <div className='mt-auto d-grid gap-2'>
                             <button
-                            className='btn btn-outline-primary btn-sm mt-3 me-2'
+                            className='btn btn-outline-primary btn-sm'
                             onClick={() => {
                                 //put the selected mod details in form
                                 setEditingModuleId(module.id)
                                 setModuleName(module.name)
                                 setModuleCode(module.code)
                                 setModuleDescription(module.description || '')
+                                scrollToForms()
                             }}>
                                 Edit Module
                             </button>
 
                             <button
-                            className='btn btn-outline-danger btn-sm mt-3'
+                            className='btn btn-outline-danger btn-sm'
                             onClick={() => handleDeleteModule(module.id)}>
                                 Delete Module
                             </button>
+                            </div>
 
 
                     </div>
@@ -602,17 +621,17 @@ function Dashboard({token, onLogout}) {
 </div>
 
     {/*display assignments*/}
-    <div className="mt-5">
+    <div className="dashboard-section mt-4">
         <h2 className="h4">My Assignments</h2>
 
         {assignments.length === 0 ? (
             <p className="text-muted">You havent added assignments</p>
 
         ) : (
-            <div className="row">
+            <div className="row align-items-stretch">
                 {assignments.map((assignment) => (
-                    <div className="col-md-6 mb-3" key={assignment.id}>
-                        <div className="card shadow-sm p-3">
+                    <div className="col-md-4 mb-3" key={assignment.id}>
+                        <div className="card shadow-sm p-3 dashboard-item-card h-100">
                             <h3 className="h5">{assignment.title}</h3>
                             <p>{assignment.description}</p>
                             <p className="mb-1">
@@ -641,8 +660,9 @@ function Dashboard({token, onLogout}) {
                                 Module: {assignment.module?.name || 'No module assigned'}
                             </p>
 
+                            <div className='mt-auto d-grid gap-2'>
                             <button
-                            className='btn btn-outline-primary btn-sm mt-3 me-2'
+                            className='btn btn-outline-primary btn-sm'
                             onClick={() => {
                                 setEditingAssignmentId(assignment.id)
                                 setAssignmentTitle(assignment.title)
@@ -650,6 +670,7 @@ function Dashboard({token, onLogout}) {
                                 setAssignmentDueDate(assignment.dueDate || '')
                                 setAssignmentPriority(assignment.priority)
                                 setAssignmentModuleId(assignment.module?.id?.toString() || '')
+                                scrollToForms()
 
                             }}
                             >
@@ -657,11 +678,12 @@ function Dashboard({token, onLogout}) {
                             </button>
 
                             <button
-                            className='btn btn-outline-danger btn-sm mt-3'
+                            className='btn btn-outline-danger btn-sm'
                             onClick={() => handleDeleteAsssignment(assignment.id)}>
                                 Delete Assignment
                             </button>
                             </div>
+                        </div>
                         </div>
                  ))}
             </div>
